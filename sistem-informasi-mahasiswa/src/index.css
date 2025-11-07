@@ -1,0 +1,51 @@
+
+/* Badge tahap skripsi – gaya umum */
+.badge-stage {
+  display: inline-block;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;           /* pill */
+  font-size: 0.8125rem;           /* ~13px */
+  line-height: 1;
+  font-weight: 600;
+  letter-spacing: .2px;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+/* Variasi warna (soft, beda dari status) */
+.badge-stage--default {
+  background: #f2f4f7;
+  color: #475467;
+  border-color: #e5e7eb;
+}
+
+.badge-stage--belum {             /* abu soft */
+  background: #eef1f4;
+  color: #495057;
+  border-color: #d7dde3;
+}
+
+.badge-stage--proposal {          /* ungu soft */
+  background: #f1e8ff;
+  color: #5b34b7;
+  border-color: #e3d4ff;
+}
+
+.badge-stage--hasil {             /* teal soft */
+  background: #e7f7f5;
+  color: #0f766e;
+  border-color: #c4ebe7;
+}
+
+.badge-stage--tutup {             /* biru soft */
+  background: #e7efff;
+  color: #1d4ed8;
+  border-color: #c7dbff;
+}
+
+/* Opsional: hover halus (kalau badge diklik untuk filter) */
+.badge-stage:hover {
+  filter: saturate(1.05);
+}
+
+
