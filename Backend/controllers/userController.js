@@ -1,9 +1,10 @@
 const jwt = require('jsonwebtoken');
 const db = require('../config/db');
 const dotenv = require('dotenv');
+const bcrypt = require('bcrypt'); // <-- HASHING PASSWORD
 dotenv.config();
 
-// ✅ LOGIN
+// ========================== LOGIN ==========================
 exports.login = (req, res) => {
   const { username, password } = req.body;
 
@@ -19,50 +20,56 @@ exports.login = (req, res) => {
 
     const user = results[0];
 
-    if (user.password !== password) {
-      return res.status(401).json({ message: "Password salah" });
-    }
+    // 🔒 Cek password dengan bcrypt
+    bcrypt.compare(password, user.password, (errCompare, isMatch) => {
+      if (errCompare) return res.status(500).json({ message: "Kesalahan validasi password" });
 
-    const payload = {
-      userID: user.id,
-      username: user.username,
-      akses: user.role
-    };
+      if (!isMatch) {
+        return res.status(401).json({ message: "Password salah" });
+      }
 
-    if (user.role === 'dosen' || user.dosen_id) {
-      payload.dosen_id = user.dosen_id;
-    }
+      const payload = {
+        userID: user.id,
+        username: user.username,
+        akses: user.role
+      };
 
-    const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
+      if (user.role === 'dosen' || user.dosen_id) {
+        payload.dosen_id = user.dosen_id;
+      }
 
-    // 🔹 Jika dosen, ambil nama & nip dari tabel dosen
-    if (user.role === 'dosen' && user.dosen_id) {
-      const sqlDosen = "SELECT nama, nip FROM dosen WHERE id = ?";
-      db.query(sqlDosen, [user.dosen_id], (errDosen, resultDosen) => {
-        if (errDosen) {
-          return res.status(500).json({ message: "Login berhasil tapi gagal mengambil data dosen", error: errDosen });
-        }
+      const token = jwt.sign(payload, process.env.JWT_SECRET, { expiresIn: '1h' });
 
-        const dosenInfo = resultDosen[0] || {};
-        return res.json({
-          message: "Login berhasil",
-          token,
-          user: {
-            ...payload,
-            nama: dosenInfo.nama || null,
-            nip: dosenInfo.nip || null
+      // Jika dosen → ambil data tambahan
+      if (user.role === 'dosen' && user.dosen_id) {
+        const sqlDosen = "SELECT nama, nip FROM dosen WHERE id = ?";
+        db.query(sqlDosen, [user.dosen_id], (errDosen, resultDosen) => {
+          if (errDosen) {
+            return res.status(500).json({ message: "Login berhasil tapi gagal mengambil data dosen", error: errDosen });
           }
+
+          const dosenInfo = resultDosen[0] || {};
+          return res.json({
+            message: "Login berhasil",
+            token,
+            user: {
+              ...payload,
+              nama: dosenInfo.nama || null,
+              nip: dosenInfo.nip || null
+            }
+          });
         });
-      });
-    } else {
-      // 🔹 Jika bukan dosen, langsung kirim respons biasa
-      res.json({ message: "Login berhasil", token, user: payload });
-    }
+
+      } else {
+        res.json({ message: "Login berhasil", token, user: payload });
+      }
+
+    });
   });
 };
 
 
-// Tambah Admin Baru (khusus super_admin)
+// ====================== CREATE ADMIN ========================
 exports.createAdmin = (req, res) => {
   const { username, password } = req.body;
 
@@ -70,7 +77,6 @@ exports.createAdmin = (req, res) => {
     return res.status(400).json({ message: "Username dan password wajib diisi" });
   }
 
-  // Cek apakah username sudah digunakan
   const checkSql = "SELECT id FROM users WHERE username = ?";
   db.query(checkSql, [username], (errCheck, resultCheck) => {
     if (errCheck) {
@@ -81,20 +87,24 @@ exports.createAdmin = (req, res) => {
       return res.status(400).json({ message: "Username sudah digunakan oleh user lain" });
     }
 
-    // Tambahkan admin baru
-    const insertSql = "INSERT INTO users (username, password, role) VALUES (?, ?, 'admin')";
-    db.query(insertSql, [username, password], (errInsert, resultInsert) => {
-      if (errInsert) {
-        return res.status(500).json({ message: "Gagal menambahkan admin", error: errInsert });
-      }
+    // 🔒 HASH PASSWORD SEBELUM INSERT
+    bcrypt.hash(password, 10, (errHash, hashedPassword) => {
+      if (errHash) return res.status(500).json({ message: "Gagal menghash password" });
 
-      res.status(201).json({ message: "Admin baru berhasil ditambahkan", adminId: resultInsert.insertId });
+      const insertSql = "INSERT INTO users (username, password, role) VALUES (?, ?, 'admin')";
+      db.query(insertSql, [username, hashedPassword], (errInsert, resultInsert) => {
+        if (errInsert) {
+          return res.status(500).json({ message: "Gagal menambahkan admin", error: errInsert });
+        }
+
+        res.status(201).json({ message: "Admin baru berhasil ditambahkan", adminId: resultInsert.insertId });
+      });
     });
   });
 };
 
 
-// ✅ SUPER ADMIN: Update Admin by userID
+// ===================== UPDATE ADMIN BY ID ======================
 exports.updateAdminById = (req, res) => {
   const { id } = req.params;
   const { username, password } = req.body;
@@ -113,25 +123,29 @@ exports.updateAdminById = (req, res) => {
       if (errCheck) return res.status(500).json({ message: "Kesalahan validasi username", error: errCheck });
       if (resultCheck.length > 0) return res.status(400).json({ message: "Username sudah digunakan oleh user lain" });
 
-      const updateSql = "UPDATE users SET username = ?, password = ? WHERE id = ?";
-      db.query(updateSql, [username, password, id], (err2) => {
-        if (err2) return res.status(500).json({ message: "Gagal mengupdate admin", error: err2 });
-        res.json({ message: "Admin berhasil diperbarui", id });
+      // 🔒 HASH PASSWORD
+      bcrypt.hash(password, 10, (errHash, hashedPassword) => {
+        if (errHash) return res.status(500).json({ message: "Gagal hashing password" });
+
+        const updateSql = "UPDATE users SET username = ?, password = ? WHERE id = ?";
+        db.query(updateSql, [username, hashedPassword, id], (err2) => {
+          if (err2) return res.status(500).json({ message: "Gagal mengupdate admin", error: err2 });
+          res.json({ message: "Admin berhasil diperbarui", id });
+        });
       });
     });
   });
 };
 
-// Hapus Admin berdasarkan ID (khusus super_admin)
+
+// ====================== DELETE ADMIN ===========================
 exports.deleteAdminById = (req, res) => {
   const { id } = req.params;
 
-  // Cegah super_admin menghapus dirinya sendiri
   if (req.user.userID == id) {
     return res.status(403).json({ message: "Anda tidak bisa menghapus akun Anda sendiri" });
   }
 
-  // Pastikan target benar-benar admin
   const checkSql = "SELECT * FROM users WHERE id = ? AND role = 'admin'";
   db.query(checkSql, [id], (err, result) => {
     if (err) return res.status(500).json({ message: "Kesalahan saat mencari admin", error: err });
@@ -145,7 +159,8 @@ exports.deleteAdminById = (req, res) => {
   });
 };
 
-// ✅ ADMIN / SUPER ADMIN: Update Dosen by dosen_id
+
+// ============= ADMIN / SUPER ADMIN UPDATE DOSEN ================
 exports.updateUserByDosenId = (req, res) => {
   const { dosenId } = req.params;
   const { username, password } = req.body;
@@ -164,16 +179,22 @@ exports.updateUserByDosenId = (req, res) => {
       if (errCheck) return res.status(500).json({ message: "Kesalahan validasi username", error: errCheck });
       if (resultCheck.length > 0) return res.status(400).json({ message: "Username sudah digunakan oleh user lain" });
 
-      const updateSql = "UPDATE users SET username = ?, password = ? WHERE dosen_id = ?";
-      db.query(updateSql, [username, password, dosenId], (err2) => {
-        if (err2) return res.status(500).json({ message: "Gagal mengupdate user dosen", error: err2 });
-        res.json({ message: "Akun dosen berhasil diperbarui", dosen_id: dosenId });
+      // 🔒 HASH PASSWORD
+      bcrypt.hash(password, 10, (errHash, hashedPassword) => {
+        if (errHash) return res.status(500).json({ message: "Gagal hashing password", error: errHash });
+
+        const updateSql = "UPDATE users SET username = ?, password = ? WHERE dosen_id = ?";
+        db.query(updateSql, [username, hashedPassword, dosenId], (err2) => {
+          if (err2) return res.status(500).json({ message: "Gagal mengupdate user dosen", error: err2 });
+          res.json({ message: "Akun dosen berhasil diperbarui", dosen_id: dosenId });
+        });
       });
     });
   });
 };
 
-// Lihat semua admin & super_admin (khusus super_admin)
+
+// ================ GET ALL ADMIN & SUPER ADMIN ==================
 exports.getAllAdminAndSuperAdmin = (req, res) => {
   const sql = "SELECT id, username, password, role FROM users WHERE role IN ('admin', 'super_admin') ORDER BY role ASC, id ASC";
 
@@ -181,7 +202,6 @@ exports.getAllAdminAndSuperAdmin = (req, res) => {
     if (err) {
       return res.status(500).json({ message: "Gagal mengambil data", error: err });
     }
-
     res.json({
       message: "Daftar admin dan super admin berhasil diambil",
       total: results.length,
@@ -190,22 +210,20 @@ exports.getAllAdminAndSuperAdmin = (req, res) => {
   });
 };
 
-// SUPER ADMIN: Update akun dirinya sendiri
+
+// ================ UPDATE SUPER ADMIN DIRINYA SENDIRI ===============
 exports.updateOwnSuperAdmin = (req, res) => {
   const { username, password } = req.body;
   const userId = req.user.userID;
 
-  // Pastikan user yang login benar-benar super_admin
   if (req.user.akses !== 'super_admin') {
     return res.status(403).json({ message: "Akses hanya untuk super admin" });
   }
 
-  // Validasi input
   if (!username || !password) {
     return res.status(400).json({ message: "Username dan password wajib diisi" });
   }
 
-  // Cek apakah username sudah digunakan oleh user lain
   const checkSql = "SELECT id FROM users WHERE username = ? AND id != ?";
   db.query(checkSql, [username, userId], (errCheck, resultCheck) => {
     if (errCheck) {
@@ -216,27 +234,30 @@ exports.updateOwnSuperAdmin = (req, res) => {
       return res.status(400).json({ message: "Username sudah digunakan oleh user lain" });
     }
 
-    // Update akun super admin
-    const updateSql = "UPDATE users SET username = ?, password = ? WHERE id = ? AND role = 'super_admin'";
-    db.query(updateSql, [username, password, userId], (errUpdate) => {
-      if (errUpdate) {
-        return res.status(500).json({ message: "Gagal memperbarui akun super admin", error: errUpdate });
+    // 🔒 HASH PASSWORD
+    bcrypt.hash(password, 10, (errHash, hashedPassword) => {
+      if (errHash) {
+        return res.status(500).json({ message: "Gagal hashing password", error: errHash });
       }
 
-      res.json({ message: "Akun super admin berhasil diperbarui", userID: userId });
+      const updateSql = "UPDATE users SET username = ?, password = ? WHERE id = ? AND role = 'super_admin'";
+      db.query(updateSql, [username, hashedPassword, userId], (errUpdate) => {
+        if (errUpdate) {
+          return res.status(500).json({ message: "Gagal memperbarui akun super admin", error: errUpdate });
+        }
+
+        res.json({ message: "Akun super admin berhasil diperbarui", userID: userId });
+      });
     });
   });
 };
 
 
-
-// ✅ ADMINUpdate username dosen dan password sendiri
-// ADMIN: Update akun dirinya sendiri
+// ==================== UPDATE ADMIN DIRINYA SENDIRI ===================
 exports.updateOwnAdmin = (req, res) => {
   const { username, password } = req.body;
   const userId = req.user.userID;
 
-  // Pastikan role yang login adalah admin
   if (req.user.akses !== 'admin') {
     return res.status(403).json({ message: "Akses hanya untuk admin" });
   }
@@ -245,7 +266,6 @@ exports.updateOwnAdmin = (req, res) => {
     return res.status(400).json({ message: "Username dan password wajib diisi" });
   }
 
-  // Cek apakah username sudah dipakai user lain
   const checkSql = "SELECT id FROM users WHERE username = ? AND id != ?";
   db.query(checkSql, [username, userId], (errCheck, resultCheck) => {
     if (errCheck) {
@@ -256,21 +276,26 @@ exports.updateOwnAdmin = (req, res) => {
       return res.status(400).json({ message: "Username sudah digunakan oleh user lain" });
     }
 
-    const updateSql = "UPDATE users SET username = ?, password = ? WHERE id = ? AND role = 'admin'";
-    db.query(updateSql, [username, password, userId], (errUpdate) => {
-      if (errUpdate) {
-        return res.status(500).json({ message: "Gagal memperbarui akun admin", error: errUpdate });
+    // 🔒 HASH PASSWORD
+    bcrypt.hash(password, 10, (errHash, hashedPassword) => {
+      if (errHash) {
+        return res.status(500).json({ message: "Gagal hashing password", error: errHash });
       }
 
-      res.json({ message: "Akun admin berhasil diperbarui", userID: userId });
+      const updateSql = "UPDATE users SET username = ?, password = ? WHERE id = ? AND role = 'admin'";
+      db.query(updateSql, [username, hashedPassword, userId], (errUpdate) => {
+        if (errUpdate) {
+          return res.status(500).json({ message: "Gagal memperbarui akun admin", error: errUpdate });
+        }
+
+        res.json({ message: "Akun admin berhasil diperbarui", userID: userId });
+      });
     });
   });
 };
 
 
-
-
-// ✅ DOSEN: Update Username dosen dan Password Sendiri
+// ====================== DOSEN UPDATE DIRINYA SENDIRI ==================
 exports.updateOwnUser = (req, res) => {
   const { username, password } = req.body;
   const dosenId = req.user.dosen_id;
@@ -285,10 +310,15 @@ exports.updateOwnUser = (req, res) => {
     if (errCheck) return res.status(500).json({ message: "Kesalahan validasi username", error: errCheck });
     if (resultCheck.length > 0) return res.status(400).json({ message: "Username sudah digunakan oleh user lain" });
 
-    const updateSql = "UPDATE users SET username = ?, password = ? WHERE dosen_id = ?";
-    db.query(updateSql, [username, password, dosenId], (err2) => {
-      if (err2) return res.status(500).json({ message: "Gagal memperbarui akun", error: err2 });
-      res.json({ message: "Akun Anda berhasil diperbarui", dosen_id: dosenId });
+    // 🔒 HASH PASSWORD
+    bcrypt.hash(password, 10, (errHash, hashedPassword) => {
+      if (errHash) return res.status(500).json({ message: "Gagal hashing password", error: errHash });
+
+      const updateSql = "UPDATE users SET username = ?, password = ? WHERE dosen_id = ?";
+      db.query(updateSql, [username, hashedPassword, dosenId], (err2) => {
+        if (err2) return res.status(500).json({ message: "Gagal memperbarui akun", error: err2 });
+        res.json({ message: "Akun Anda berhasil diperbarui", dosen_id: dosenId });
+      });
     });
   });
 };

@@ -70,6 +70,45 @@ export default function DosenStudentTable({
     sortKey !== key ? <FaSort className="ms-1 text-muted" /> :
     sortOrder === "asc" ? <FaSortUp className="ms-1 text-muted" /> : <FaSortDown className="ms-1 text-muted" />;
 
+    // === Pagination generator dengan ellipsis ===
+const renderPageNumbers = () => {
+  const pages = [];
+  const maxVisible = 5;
+
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i++) {
+      pages.push(i);
+    }
+  } else {
+    pages.push(1);
+    if (page > maxVisible) pages.push("...");
+
+    const start = Math.max(2, page - 2);
+    const end = Math.min(totalPages - 1, page + 2);
+
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+
+    if (page < totalPages - (maxVisible - 1)) pages.push("...");
+    pages.push(totalPages);
+  }
+
+  return pages.map((p, i) =>
+    p === "..." ? (
+      <li key={`ellipsis-${i}`} className="page-item disabled">
+        <span className="page-link">…</span>
+      </li>
+    ) : (
+      <li key={p} className={`page-item ${page === p ? "active" : ""}`}>
+        <button className="page-link" onClick={() => setPage(p)}>
+          {p}
+        </button>
+      </li>
+    )
+  );
+};
+
   return (
     <div className="bg-white rounded shadow p-4 mb-4">
       <div className="d-flex flex-wrap gap-2 align-items-end mb-3">
@@ -212,11 +251,16 @@ export default function DosenStudentTable({
             <li className={`page-item ${page === 1 ? "disabled" : ""}`}>
               <button className="page-link" onClick={() => setPage((p) => Math.max(1, p - 1))}>&laquo;</button>
             </li>
-            {Array.from({ length: totalPages }, (_, i) => (
-              <li key={i} className={`page-item ${page === i + 1 ? "active" : ""}`}>
-                <button className="page-link" onClick={() => setPage(i + 1)}>{i + 1}</button>
-              </li>
-            ))}
+           <ul className="pagination mb-0">
+
+             
+              {/* Halaman dengan ellipsis */}
+              {renderPageNumbers()}
+
+            
+
+            </ul>
+
             <li className={`page-item ${page === totalPages ? "disabled" : ""}`}>
               <button className="page-link" onClick={() => setPage((p) => p + 1)}>&raquo;</button>
             </li>

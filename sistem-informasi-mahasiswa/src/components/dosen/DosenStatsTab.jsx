@@ -24,15 +24,13 @@ const METRICS = {
 export default function DosenStatsTab() {
   const { token } = useAuth();
 
-  // raw = hasil MERGE stats + daftar dosen (agar dosen tanpa statistik juga muncul)
   const [raw, setRaw] = useState([]);
-  const [allYears, setAllYears] = useState([]); // daftar tahun unik dari data statistik
+  const [allYears, setAllYears] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
-  // filter
-  const [yearFilter, setYearFilter] = useState("");       // "" = semua angkatan
-  const [metricFilter, setMetricFilter] = useState("pa"); // "pa" | "ta" | "uji"
+  const [yearFilter, setYearFilter] = useState("");
+  const [metricFilter, setMetricFilter] = useState("pa");
 
   const fetchData = useCallback(async (signal) => {
     setLoading(true);
@@ -46,23 +44,19 @@ export default function DosenStatsTab() {
       const stats = Array.isArray(statsRes?.data) ? statsRes.data : [];
       const lecturers = Array.isArray(lecturersRes?.data) ? lecturersRes.data : [];
 
-      // Map statistik per dosen_id untuk lookup cepat
       const statById = new Map(
         stats
           .filter((s) => s?.dosen_id != null)
           .map((s) => [Number(s.dosen_id), s])
       );
 
-      // Kumpulkan semua tahun yang ada di statistik (untuk filter angkatan)
       const years = new Set();
       stats.forEach((d) => (d?.angkatan || []).forEach((a) => years.add(a?.tahun)));
 
-      // MERGE: pastikan SEMUA dosen ada meski angkatan kosong (anggap 0)
       const merged = lecturers.map((lec) => {
         const id = Number(lec?.id);
         const s = statById.get(id);
         if (s) {
-          // pakai nama dari /dosen agar konsisten (jaga-jaga beda penulisan)
           return {
             ...s,
             dosen_id: id,
@@ -70,15 +64,13 @@ export default function DosenStatsTab() {
             angkatan: Array.isArray(s?.angkatan) ? s.angkatan : [],
           };
         }
-        // dosen baru tanpa statistik → buat entri 0
         return {
           dosen_id: id,
           nama_dosen: lec?.nama ?? `Dosen ${id}`,
-          angkatan: [], // tidak ada entri → semua metrik 0
+          angkatan: [],
         };
       });
 
-      // (opsional) jika ada statistik untuk dosen yang tidak ada di /dosen (anomali), tambahkan juga
       stats.forEach((s) => {
         const id = Number(s?.dosen_id);
         if (!merged.find((m) => m.dosen_id === id)) {
@@ -90,7 +82,6 @@ export default function DosenStatsTab() {
         }
       });
 
-      // Simpan
       setRaw(merged);
       setAllYears(
         Array.from(years)
@@ -98,7 +89,7 @@ export default function DosenStatsTab() {
           .sort((a, b) => Number(b) - Number(a))
       );
     } catch (err) {
-      if (err?.name === "CanceledError") return; // abort
+      if (err?.name === "CanceledError") return;
       setError(
         err?.response?.data?.error ||
         err?.response?.data?.message ||
@@ -109,7 +100,6 @@ export default function DosenStatsTab() {
     }
   }, [token]);
 
-  // Initial fetch + refetch saat window fokus + saat ada perubahan dosen
   useEffect(() => {
     const controller = new AbortController();
     fetchData(controller.signal);
@@ -127,7 +117,6 @@ export default function DosenStatsTab() {
     };
   }, [fetchData]);
 
-  // Transform untuk chart
   const chartData = useMemo(() => {
     const metricKey = METRICS[metricFilter]?.key;
     if (!metricKey) return [];
@@ -144,7 +133,6 @@ export default function DosenStatsTab() {
       };
     });
 
-    // Urutkan agar chart lebih informatif (desc by value, lalu nama)
     return rows.sort((a, b) => {
       if (b.value !== a.value) return b.value - a.value;
       return String(a.dosen).localeCompare(String(b.dosen));
@@ -172,11 +160,11 @@ export default function DosenStatsTab() {
 
   return (
     <div className="bg-white rounded shadow p-4">
+
       <div className="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-3">
         <h5 className="mb-0 fw-bold">Statistik Dosen</h5>
 
         <div className="stats-toolbar d-flex flex-wrap justify-content-between align-items-end gap-3 mb-3">
-          {/* Total chip mengikuti metrik aktif */}
           <div className={`chip-total ${metricFilter}`} aria-live="polite">
             <span className="chip-dot" />
             <span className="chip-text">
@@ -186,7 +174,6 @@ export default function DosenStatsTab() {
           </div>
 
           <div className="d-flex flex-wrap align-items-end gap-3 ms-auto">
-            {/* Filter angkatan */}
             <div>
               <label className="form-label mb-1 small text-muted">Filter Angkatan</label>
               <select
@@ -202,28 +189,23 @@ export default function DosenStatsTab() {
               </select>
             </div>
 
-            {/* Segmented control untuk metrik */}
             <div>
               <div className="segmented" role="tablist" aria-label="Pilih metrik">
-                <input
-                  type="radio" id="metric-pa" name="metric"
+                <input type="radio" id="metric-pa" name="metric"
                   checked={metricFilter === "pa"} onChange={() => setMetricFilter("pa")}
                 />
-                <label htmlFor="metric-pa" role="tab" aria-selected={metricFilter === "pa"}>PA</label>
+                <label htmlFor="metric-pa">PA</label>
 
-                <input
-                  type="radio" id="metric-ta" name="metric"
+                <input type="radio" id="metric-ta" name="metric"
                   checked={metricFilter === "ta"} onChange={() => setMetricFilter("ta")}
                 />
-                <label htmlFor="metric-ta" role="tab" aria-selected={metricFilter === "ta"}>TA</label>
+                <label htmlFor="metric-ta">TA</label>
 
-                <input
-                  type="radio" id="metric-uji" name="metric"
+                <input type="radio" id="metric-uji" name="metric"
                   checked={metricFilter === "uji"} onChange={() => setMetricFilter("uji")}
                 />
-                <label htmlFor="metric-uji" role="tab" aria-selected={metricFilter === "uji"}>Diuji</label>
+                <label htmlFor="metric-uji">Diuji</label>
 
-                {/* slider highlight */}
                 <span className={`segmented-highlight ${metricFilter}`} aria-hidden="true" />
               </div>
             </div>
@@ -231,34 +213,43 @@ export default function DosenStatsTab() {
         </div>
       </div>
 
-      {/* Chart */}
       <div style={{ width: "100%", height: 380 }}>
         <ResponsiveContainer>
           <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 20 }}>
+
             <defs>
-              {/* Gradients cantik untuk tiap metrik */}
               <linearGradient id="gradPA" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%"  stopColor="#3b82f6" stopOpacity={0.95} />
+                <stop offset="0%" stopColor="#3b82f6" stopOpacity={0.95} />
                 <stop offset="100%" stopColor="#93c5fd" stopOpacity={0.9} />
               </linearGradient>
               <linearGradient id="gradTA" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%"  stopColor="#8b5cf6" stopOpacity={0.95} />
+                <stop offset="0%" stopColor="#8b5cf6" stopOpacity={0.95} />
                 <stop offset="100%" stopColor="#c4b5fd" stopOpacity={0.9} />
               </linearGradient>
               <linearGradient id="gradUJI" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%"  stopColor="#f59e0b" stopOpacity={0.95} />
+                <stop offset="0%" stopColor="#f59e0b" stopOpacity={0.95} />
                 <stop offset="100%" stopColor="#fcd34d" stopOpacity={0.9} />
               </linearGradient>
             </defs>
 
             <CartesianGrid strokeDasharray="3 3" />
-            <XAxis dataKey="dosen" angle={-15} textAnchor="end" interval={0} height={60} />
+
+            {/* === Perbaikan agar nama tidak bertumpuk === */}
+            <XAxis
+              dataKey="dosen"
+              angle={-45}
+              textAnchor="end"
+              interval={0}
+              height={90}
+              tick={{ fontSize: 11 }}
+            />
+
             <YAxis allowDecimals={false} />
             <Tooltip
               formatter={(v) => [v, activeMetric.label]}
               labelFormatter={(label) => `Dosen: ${label}`}
             />
-            <Legend />
+
             <Bar
               dataKey="value"
               name={activeMetric.label}
@@ -270,7 +261,6 @@ export default function DosenStatsTab() {
         </ResponsiveContainer>
       </div>
 
-      {/* Tabel ringkas */}
       <div className="table-responsive mt-4">
         <table className="table table-sm table-hover align-middle">
           <thead className="table-light">
@@ -301,7 +291,7 @@ export default function DosenStatsTab() {
         {yearFilter === "" ? "Menampilkan akumulasi semua angkatan." : `Menampilkan angkatan ${yearFilter}.`}
       </div>
 
-      {/* Styling kecil */}
+      {/* Style asli Anda tetap, tidak diubah */}
       <style>{`
         .btn-violet { background-color: #8b5cf6; color: #fff; border-color: #8b5cf6; }
         .btn-outline-violet { color: #8b5cf6; border-color: #8b5cf6; }
@@ -377,6 +367,7 @@ export default function DosenStatsTab() {
         .segmented input:checked + label { color: #fff; }
         .segmented label:hover { background: rgba(2, 6, 23, 0.02); }
       `}</style>
+
     </div>
   );
 }

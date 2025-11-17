@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 04, 2025 at 05:07 PM
+-- Generation Time: Nov 17, 2025 at 04:22 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.0.30
 
@@ -593,30 +593,30 @@ CREATE TABLE `users` (
 --
 
 INSERT INTO `users` (`id`, `username`, `password`, `role`, `dosen_id`) VALUES
-(1, 'superbaru', 'test123', 'super_admin', NULL),
-(27, 'Admin2', 'Admin2', 'admin', NULL),
-(29, 'Admin1', 'Admin1', 'admin', NULL),
-(58, '196404271989101002', '101002', 'dosen', 48),
-(59, '197507162002121004', '21004', 'dosen', 49),
-(60, '197309221999031001', '31001', 'dosen', 50),
-(61, '197310101998021001', '021001', 'dosen', 51),
-(62, '196108131988112001', '12001', 'dosen', 52),
-(63, '197404262005011002', '11002', 'dosen', 53),
-(64, '197211142005012001', '012001', 'dosen', 54),
-(65, '198202162008122001', '22001', 'dosen', 55),
-(66, '197503132009121003', '21003', 'dosen', 56),
-(67, '198404032010121004', '121004', 'dosen', 57),
-(68, '198310082012122003', '122003', 'dosen', 58),
-(69, '198305102014041001', '41001', 'dosen', 59),
-(70, '196007161987121002', '121002', 'dosen', 60),
-(71, '199012012018074001', '074001', 'dosen', 61),
-(72, '199011282019043001', '043001', 'dosen', 62),
-(73, '199405222022043001', '43001', 'dosen', 63),
-(74, '198703092024124001', '24001', 'dosen', 64),
-(75, '199106192024062002', '62002', 'dosen', 65),
-(76, '199510262024123001', '123001', 'dosen', 66),
-(77, '199912242024124001', '24001', 'dosen', 67),
-(78, 'NON', 'NON', 'dosen', 68);
+(1, 'SuperAdmin', '$2b$10$Wbz1KOkYlZ0omL4B4sJxpeYNlWttxwD7iUC4h1FD7fJa2eK4G1cJ2', 'super_admin', NULL),
+(27, 'Admin2', '$2b$10$o9SExEhx6qHgMeJtnK1I5eeLyPJT23quB7eSUxPXj8CMhk439sx0S', 'admin', NULL),
+(29, 'Admin1', '$2b$10$.7kLkc4YYkiu/sOVjnWajOk9nJgjuVLiAjNc.f1RgaxeO.ivGuT5q', 'admin', NULL),
+(58, '196404271989101002', '$2b$10$o5Vi2NXRODWDUd63eyBuW.H69/RwxCIwauCeWnHSUkccKiePJ4xEq', 'dosen', 48),
+(59, '197507162002121004', '$2b$10$2oPxQHjQVMpkwdRLTlPAZumxBy8JLteSvzF8HWt9xvPKxN.K9aIDK', 'dosen', 49),
+(60, '197309221999031001', '$2b$10$JF1KvmAzWc99JMxqu92xX.mhcBBREdhZbB3MNnJ1oFpIwO2iomOyO', 'dosen', 50),
+(61, '197310101998021001', '$2b$10$WY8rKBxial89UAy0h2TxdORr/Xg4otk45s0AQbawOck5kQIZMprlu', 'dosen', 51),
+(62, '196108131988112001', '$2b$10$ImfD6exZxV/8NbLDATz3wuhyJsDNa0kEKX4A4V5bHF7P88Ptg8gl.', 'dosen', 52),
+(63, '197404262005011002', '$2b$10$sWJA7PnaGgcCydishePdwuRxf0/0N9XY2fjFKfp9ccNL2qU9KVdIK', 'dosen', 53),
+(64, '197211142005012001', '$2b$10$oFlD1rG3R9L5cFAGED2h3eERCKEMhrEJHj9y3CO8eQlDKO7onYVCG', 'dosen', 54),
+(65, '198202162008122001', '$2b$10$L3g4kub/g6xEPZtKAeWHpunq5bAKP4bygL3Q3BjR/Fs3WtMgFyr6C', 'dosen', 55),
+(66, '197503132009121003', '$2b$10$HYEk1v/mixeks6f9kTotf.97PWghubNjEGlu5ALnqRgayKQc02K.u', 'dosen', 56),
+(67, '198404032010121004', '$2b$10$1gxCUZgDg7XYsEb/pTKqMOegzCH27t7PAxn2ha76O03C7WaRJtAai', 'dosen', 57),
+(68, '198310082012122003', '$2b$10$Q/n9hXA/cE0iMCWCouK08evJS3obZfRzYLQfAXq29D7neGUwoct1u', 'dosen', 58),
+(69, '198305102014041001', '$2b$10$MWvkiwlKPpbpLnLHQ3EZV.a8ZJMKQV30nAPJG4xDGjNZbB5Yj3B3e', 'dosen', 59),
+(70, '196007161987121002', '$2b$10$4K7i2tYJmnHjbQ8mgsq9r.d62qn.2SFjOXgCsh0ZLSAA7ksiYg7nW', 'dosen', 60),
+(71, '199012012018074001', '$2b$10$Pu1RpNdDm8ZwgFhl.YtGkuAHQ/vV1oK6uAHCXdQPl5heVnMqIDvXm', 'dosen', 61),
+(72, '199011282019043001', '$2b$10$vn4V.Iuv0iHURP8BDCwqkey11NE8qB2H1Ju8unbPCndAyIMvTc/vS', 'dosen', 62),
+(73, '199405222022043001', '$2b$10$E3PbLpt0UKliE3uC5kkCS.9pUhIXJQpJg67v.EsSz9E53aB8RxRdW', 'dosen', 63),
+(74, '198703092024124001', '$2b$10$YtW.nW/5uh3NG8Zdw5X4puPuvqVDCu3elbo2OMeYzSxpDhPFC3cc2', 'dosen', 64),
+(75, '199106192024062002', '$2b$10$GZKkvQjVwL3JKL.hDdCUUe2nX/z3kduHvGbUHDfQWVFjQgf.ZiD76', 'dosen', 65),
+(76, '199510262024123001', '$2b$10$h7tN/Tq9XYYKPOAVbX/.Xu6Uf9junMKolzWEVfVJ5bGVztyb2JWc.', 'dosen', 66),
+(77, '199912242024124001', '$2b$10$AY6vGcar2IZHkIcE7g6kgut.lolDTzfuuNnlgrs6QgVpX42BuhqHe', 'dosen', 67),
+(78, 'NON', '$2b$10$inVxlvm.iY1.Npgb2xMQ1eqS8OMh8PaAC8G8oq1ZCW5Mpn2ExhXrW', 'dosen', 68);
 
 --
 -- Indexes for dumped tables
@@ -725,7 +725,7 @@ ALTER TABLE `users`
 -- AUTO_INCREMENT for table `dosen`
 --
 ALTER TABLE `dosen`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=70;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=73;
 
 --
 -- AUTO_INCREMENT for table `kategori_matakuliah`
@@ -779,7 +779,7 @@ ALTER TABLE `ta`
 -- AUTO_INCREMENT for table `users`
 --
 ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=81;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=84;
 
 --
 -- Constraints for dumped tables

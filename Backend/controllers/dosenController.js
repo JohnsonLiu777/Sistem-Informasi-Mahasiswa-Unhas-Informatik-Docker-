@@ -41,29 +41,39 @@ exports.createDosen = (req, res) => {
 
       const dosenId = result.insertId;
       const defaultUsername = nip;
-      const defaultPassword = nip.slice(-5); // 5 digit terakhir
+      const defaultPassword = nip.slice(-6); // 6 digit terakhir (password asli)
 
-      // Tambahkan juga ke tabel users
-      const sqlUser = 'INSERT INTO users (username, password, role, dosen_id) VALUES (?, ?, "dosen", ?)';
-      db.query(sqlUser, [defaultUsername, defaultPassword, dosenId], (err2) => {
-        if (err2) {
-          return res.status(500).json({ 
-            message: 'Dosen berhasil ditambahkan, tapi gagal membuat akun user',
-            error: err2.message
+      // HASH password sebelum disimpan
+      bcrypt.hash(defaultPassword, 10, (errHash, hashedPassword) => {
+        if (errHash) {
+          return res.status(500).json({
+            message: 'Dosen berhasil ditambahkan, tetapi gagal melakukan hashing password',
+            error: errHash.message
           });
         }
 
-        res.status(201).json({
-          message: 'Dosen dan akun user berhasil ditambahkan',
-          data: {
-            id: dosenId,
-            nip,
-            nama,
-            akun_user: {
-              username: defaultUsername,
-              password: defaultPassword
-            }
+        // Tambahkan akun user
+        const sqlUser = 'INSERT INTO users (username, password, role, dosen_id) VALUES (?, ?, "dosen", ?)';
+        db.query(sqlUser, [defaultUsername, hashedPassword, dosenId], (err2) => {
+          if (err2) {
+            return res.status(500).json({
+              message: 'Dosen berhasil ditambahkan, tapi gagal membuat akun user',
+              error: err2.message
+            });
           }
+
+          res.status(201).json({
+            message: 'Dosen dan akun user berhasil ditambahkan',
+            data: {
+              id: dosenId,
+              nip,
+              nama,
+              akun_user: {
+                username: defaultUsername,
+                password: defaultPassword // tetap tampilkan password asli untuk diberikan ke dosen
+              }
+            }
+          });
         });
       });
     });

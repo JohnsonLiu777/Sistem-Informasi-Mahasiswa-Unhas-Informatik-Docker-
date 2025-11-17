@@ -21,7 +21,6 @@ export default function AdminTable({ data = [], onEdit, onDelete }) {
             <tr>
               <th style={{ width: 64 }}>No</th>
               <th>Username</th>
-              <th style={{ minWidth: 220 }}>Password</th>
               <th>Role</th>
               <th style={{ width: 160 }} className="text-end">Aksi</th>
             </tr>
@@ -36,22 +35,7 @@ export default function AdminTable({ data = [], onEdit, onDelete }) {
 
                   <td className="fw-medium">{a.username}</td>
 
-                  <td>
-                    <div className="d-flex align-items-center gap-2">
-                      <span className="font-monospace">
-                        {isShown ? (a?.password || "—") : masked}
-                      </span>
-                      <Button
-                        variant="outline-secondary"
-                        size="sm"
-                        onClick={() => toggleShow(a.id)}
-                        aria-label={isShown ? "Sembunyikan password" : "Lihat password"}
-                        title={isShown ? "Sembunyikan" : "Lihat"}
-                      >
-                        {isShown ? <FaEyeSlash /> : <FaEye />}
-                      </Button>
-                    </div>
-                  </td>
+             
 
                   <td>
                     <span className="badge bg-secondary">{a.role}</span>

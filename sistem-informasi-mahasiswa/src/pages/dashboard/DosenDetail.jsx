@@ -210,23 +210,7 @@ export default function DosenDetail() {
                 <div className="text-muted small">Username</div>
                 <div className="fw-semibold">{dosen?.username || "-"}</div>
               </div>
-              <div className="col-md-6">
-                <div className="d-flex align-items-center justify-content-between">
-                  <div>
-                    <div className="text-muted small">Password</div>
-                    <div className="fw-semibold">
-                      {showPwd ? (dosen?.password || "-") : "••••••••"}
-                    </div>
-                  </div>
-                  <button
-                    className="btn btn-sm btn-outline-primary"
-                    onClick={() => setShowPwd((s) => !s)}
-                    title={showPwd ? "Sembunyikan" : "Tampilkan"}
-                  >
-                    {showPwd ? <><FaEyeSlash className="me-1" /> Hide</> : <><FaEye className="me-1" /> Show</>}
-                  </button>
-                </div>
-              </div>
+           
             </div>
 
             <DosenAccountEditModal

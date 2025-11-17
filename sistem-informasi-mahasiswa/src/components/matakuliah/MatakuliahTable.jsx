@@ -120,6 +120,45 @@ export default function MatakuliahTable({
       : <FaSortDown className="ms-1 text-muted" />;
   };
 
+  // === Pagination generator dengan ellipsis ===
+const renderPageNumbers = () => {
+  const pages = [];
+  const maxVisible = 5;
+
+  if (totalPages <= 7) {
+    for (let i = 1; i <= totalPages; i++) {
+      pages.push(i);
+    }
+  } else {
+    pages.push(1);
+    if (currentPage > maxVisible) pages.push("...");
+
+    const start = Math.max(2, currentPage - 2);
+    const end = Math.min(totalPages - 1, currentPage + 2);
+
+    for (let i = start; i <= end; i++) {
+      pages.push(i);
+    }
+
+    if (currentPage < totalPages - (maxVisible - 1)) pages.push("...");
+    pages.push(totalPages);
+  }
+
+  return pages.map((p, i) =>
+    p === "..." ? (
+      <li key={`ellipsis-${i}`} className="page-item disabled">
+        <span className="page-link">…</span>
+      </li>
+    ) : (
+      <li key={p} className={`page-item ${currentPage === p ? "active" : ""}`}>
+        <button className="page-link" onClick={() => setCurrentPage(p)}>
+          {p}
+        </button>
+      </li>
+    )
+  );
+};
+
   return (
     <div className="table-container bg-white p-4 rounded shadow">
       {/* Toolbar */}
@@ -270,13 +309,19 @@ export default function MatakuliahTable({
                 &laquo;
               </button>
             </li>
-            {Array.from({ length: totalPages }, (_, i) => (
-              <li key={i} className={`page-item ${currentPage === i + 1 ? "active" : ""}`}>
-                <button className="page-link" onClick={() => setCurrentPage(i + 1)}>
-                  {i + 1}
-                </button>
-              </li>
-            ))}
+            <nav>
+  <ul className="pagination mb-0">
+
+                
+
+                  {/* Pagination dengan ellipsis */}
+                  {renderPageNumbers()}
+
+                
+
+                </ul>
+              </nav>
+
             <li className={`page-item ${currentPage === totalPages ? "disabled" : ""}`}>
               <button className="page-link" onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}>
                 &raquo;
